@@ -17,7 +17,7 @@ A Windows desktop app that pretty-prints, validates and copies messy JSON (WPF /
 ## Download
 
 Get `JsonPretty.exe` from [**Releases**](https://github.com/tgkim-project/json-pretty/releases/latest) and run it.
-It is a self-contained single file for Windows x64 — no .NET installation needed. The `JsonPretty.exe` in the repository root is the same file.
+It is a self-contained single file for Windows x64 — no .NET installation needed. Earlier versions are also available on Releases.
 
 > [!NOTE]
 > **If "Windows protected your PC" appears on first launch**
@@ -66,18 +66,19 @@ dotnet run --project src/JsonPretty.App   # run
 dotnet test                               # test
 ```
 
-### Release (update the exe)
+### Release
+
+The exe is not committed to the repository; it is only published on [Releases](https://github.com/tgkim-project/json-pretty/releases). Commit your changes first, then run:
 
 ```powershell
-.\release.ps1 -Message "commit message" -Version 1.2.0 -Push -GitHubRelease
+.\release.ps1 -Version 1.3.0 -Message "release notes"
 ```
 
-Runs tests → bumps the version → builds the self-contained exe → replaces `JsonPretty.exe` in the root → commits → pushes → creates GitHub Release `v1.2.0`.
-Leave out `-Version` to keep the current version, and `-GitHubRelease` to leave Releases untouched.
+Bumps the version → runs tests → builds the self-contained exe (`publish\JsonPretty.exe`) → commits "버전 1.3.0" → pushes → creates GitHub Release `v1.3.0` with the exe attached.
 
-- So that old exe files don't pile up in the repository, **older copies are removed from history and the branch is force-pushed**
-  (commit hashes change, so clones on other machines need to be re-cloned).
-- Releases also keep only the latest one: **the previous release and its tag are deleted**.
+- Leave out `-Message` to build the release notes from commit subjects since the previous release.
+- `-BuildOnly` only runs the tests and builds the exe — no commit, push or release.
+- Earlier releases are kept.
 - GitHub Releases need the [GitHub CLI](https://cli.github.com/) (`gh`); run `gh auth login` once.
 - UI text lives in `src/JsonPretty.App/Localization/Strings.cs` in both Korean and English. Add new text to both with the same key (a test checks this).
 

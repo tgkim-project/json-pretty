@@ -17,7 +17,7 @@
 ## 다운로드
 
 [**Releases**](https://github.com/tgkim-project/json-pretty/releases/latest)에서 `JsonPretty.exe` 를 내려받아 바로 실행하세요.
-.NET 설치가 필요 없는 자체 포함 단일 파일(Windows x64)입니다. 저장소 루트의 `JsonPretty.exe` 도 같은 파일입니다.
+.NET 설치가 필요 없는 자체 포함 단일 파일(Windows x64)입니다. 이전 버전도 Releases에서 받을 수 있습니다.
 
 > [!NOTE]
 > **처음 실행할 때 "Windows의 PC 보호" 창이 뜨면**
@@ -66,18 +66,19 @@ dotnet run --project src/JsonPretty.App   # 실행
 dotnet test                               # 테스트
 ```
 
-### 배포 (exe 갱신)
+### 배포 (Releases)
+
+exe는 저장소에 커밋하지 않고 [Releases](https://github.com/tgkim-project/json-pretty/releases)에만 올립니다. 기능 변경을 먼저 커밋한 뒤 실행하세요.
 
 ```powershell
-.\release.ps1 -Message "커밋 메시지" -Version 1.2.0 -Push -GitHubRelease
+.\release.ps1 -Version 1.3.0 -Message "릴리스 노트"
 ```
 
-테스트 → 버전 변경 → 자체 포함 exe 생성 → 루트 `JsonPretty.exe` 교체 → 커밋 → push → GitHub Release(`v1.2.0`) 생성 순서로 진행합니다.
-`-Version` 을 빼면 지금 버전 그대로, `-GitHubRelease` 를 빼면 Releases는 건드리지 않습니다.
+버전 변경 → 테스트 → 자체 포함 exe 생성(`publish\JsonPretty.exe`) → "버전 1.3.0" 커밋 → push → GitHub Release(`v1.3.0`)에 exe 첨부 순서로 진행합니다.
 
-- 저장소에 예전 exe가 쌓이지 않도록 **이전 커밋들에서 예전 exe를 히스토리에서 지우고 강제 push**합니다
-  (커밋 해시가 바뀌므로 다른 PC의 저장소는 새로 받아야 합니다).
-- Releases도 **이전 릴리스와 태그를 지우고** 최신 하나만 남깁니다.
+- `-Message` 를 빼면 직전 릴리스 이후의 커밋 제목들로 릴리스 노트를 만듭니다.
+- `-BuildOnly` 는 테스트와 exe 빌드만 하고 커밋·push·릴리스는 하지 않습니다.
+- 예전 릴리스는 지우지 않고 그대로 둡니다.
 - GitHub Release에는 [GitHub CLI](https://cli.github.com/)(`gh`)가 필요하며, 처음 한 번 `gh auth login` 으로 로그인합니다.
 - 화면 문구는 `src/JsonPretty.App/Localization/Strings.cs` 에 한국어·영어로 함께 있습니다. 새 문구는 양쪽에 같은 키로 넣으세요 (테스트가 확인).
 
