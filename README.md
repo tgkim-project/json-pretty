@@ -2,7 +2,7 @@
 
 [![Release](https://img.shields.io/github/v/release/tgkim-project/json-pretty?label=release)](https://github.com/tgkim-project/json-pretty/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/tgkim-project/json-pretty/total?label=downloads)](https://github.com/tgkim-project/json-pretty/releases)
-![.NET](https://img.shields.io/badge/.NET-9.0-512BD4?logo=dotnet&logoColor=white)
+![.NET](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet&logoColor=white)
 ![Platform](https://img.shields.io/badge/platform-Windows%20x64-0078D6)
 [![Last commit](https://img.shields.io/github/last-commit/tgkim-project/json-pretty)](https://github.com/tgkim-project/json-pretty/commits/main)
 [![CI](https://github.com/tgkim-project/json-pretty/actions/workflows/ci.yml/badge.svg)](https://github.com/tgkim-project/json-pretty/actions/workflows/ci.yml)
@@ -10,7 +10,7 @@
 
 **한국어** | [English](README.en.md)
 
-정돈되지 않은 JSON을 보기 좋게 정렬·검증·복사하는 Windows 데스크톱 프로그램입니다 (WPF / .NET 9).
+정돈되지 않은 JSON을 보기 좋게 정렬·검증·복사하는 Windows 데스크톱 프로그램입니다 (WPF / .NET 10).
 
 ![JSON Pretty 화면](docs/images/screenshot-ko.png)
 
@@ -59,7 +59,7 @@
 
 ## 개발
 
-빌드에는 [.NET 9 SDK](https://dotnet.microsoft.com/download)가 필요합니다. 설계는 [DESIGN.md](DESIGN.md) 참고.
+빌드에는 [.NET 10 SDK](https://dotnet.microsoft.com/download)가 필요합니다. 설계는 [DESIGN.md](DESIGN.md) 참고.
 
 ```powershell
 dotnet run --project src/JsonPretty.App   # 실행

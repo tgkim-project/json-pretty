@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <!-- 앱(WPF) 문구 표도 검사하므로 앱과 같은 대상 -->
-    <TargetFramework>net9.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>

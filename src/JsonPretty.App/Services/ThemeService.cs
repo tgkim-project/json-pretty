@@ -8,7 +8,7 @@ namespace JsonPretty.App.Services;
 public enum AppTheme { System, Light, Dark }
 
 /// <summary>
-/// 테마 전환. 컨트롤 모양은 WPF(.NET 9) Fluent 테마(ThemeMode)가, 앱 고유 색과
+/// 테마 전환. 컨트롤 모양은 WPF Fluent 테마(ThemeMode)가, 앱 고유 색과
 /// 에디터 구문 강조 색은 Themes/Light.xaml · Dark.xaml 을 바꿔 끼워서 맞춘다.
 /// </summary>
 public static class ThemeService
@@ -36,7 +36,7 @@ public static class ThemeService
         bool dark = theme == AppTheme.Dark || (theme == AppTheme.System && IsSystemDark());
 
         var app = Application.Current;
-#pragma warning disable WPF0001 // ThemeMode는 .NET 9에서 실험 기능
+#pragma warning disable WPF0001 // ThemeMode는 아직 실험 기능
         app.ThemeMode = theme switch
         {
             AppTheme.Light => ThemeMode.Light,

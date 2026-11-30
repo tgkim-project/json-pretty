@@ -2,7 +2,7 @@
 
 [![Release](https://img.shields.io/github/v/release/tgkim-project/json-pretty?label=release)](https://github.com/tgkim-project/json-pretty/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/tgkim-project/json-pretty/total?label=downloads)](https://github.com/tgkim-project/json-pretty/releases)
-![.NET](https://img.shields.io/badge/.NET-9.0-512BD4?logo=dotnet&logoColor=white)
+![.NET](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet&logoColor=white)
 ![Platform](https://img.shields.io/badge/platform-Windows%20x64-0078D6)
 [![Last commit](https://img.shields.io/github/last-commit/tgkim-project/json-pretty)](https://github.com/tgkim-project/json-pretty/commits/main)
 [![CI](https://github.com/tgkim-project/json-pretty/actions/workflows/ci.yml/badge.svg)](https://github.com/tgkim-project/json-pretty/actions/workflows/ci.yml)
@@ -10,7 +10,7 @@
 
 [한국어](README.md) | **English**
 
-A Windows desktop app that pretty-prints, validates and copies messy JSON (WPF / .NET 9).
+A Windows desktop app that pretty-prints, validates and copies messy JSON (WPF / .NET 10).
 
 ![JSON Pretty screenshot](docs/images/screenshot-en.png)
 
@@ -59,7 +59,7 @@ Open **⚙ Settings** (`Ctrl+,`) in the toolbar to change the language, theme, a
 
 ## Development
 
-Building requires the [.NET 9 SDK](https://dotnet.microsoft.com/download). See [DESIGN.md](DESIGN.md) (Korean) for the design notes.
+Building requires the [.NET 10 SDK](https://dotnet.microsoft.com/download). See [DESIGN.md](DESIGN.md) (Korean) for the design notes.
 
 ```powershell
 dotnet run --project src/JsonPretty.App   # run

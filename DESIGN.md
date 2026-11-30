@@ -19,7 +19,7 @@
 
 | 항목 | 선택 | 이유 |
 |---|---|---|
-| 언어/런타임 | C# / .NET 8 (LTS) | Windows 네이티브, 배포 간편 |
+| 언어/런타임 | C# / .NET 10 (LTS) | Windows 네이티브, 배포 간편 |
 | UI | WPF | 데스크톱 UI 성숙도, 다크 테마/레이아웃 자유도 |
 | 에디터 컴포넌트 | AvalonEdit (NuGet) | 줄 번호, 구문 강조, 코드 접기, 대용량 텍스트 처리 |
 | JSON 처리 | System.Text.Json (`JsonDocument`, `Utf8JsonWriter`) | 기본 내장, 빠름, 오류 위치(LineNumber/BytePositionInLine) 제공 |
