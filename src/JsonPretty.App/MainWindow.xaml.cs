@@ -20,6 +20,11 @@ public partial class MainWindow : Window
 {
     private readonly FoldingManager _outputFolding;
     private readonly ErrorMarkerRenderer _errorMarker;
+    private readonly ErrorMarkerRenderer _outputErrorMarker;
+
+    // 코드에서 에디터 내용을 바꿀 때 TextChanged가 다시 뷰모델로 돌아가지 않게 막는다.
+    private bool _syncingInput;
+    private bool _syncingOutput;
     private readonly SettingsStore _settingsStore = SettingsStore.CreateDefault();
     private readonly AppSettings _settings;
 
@@ -67,12 +72,37 @@ public partial class MainWindow : Window
         // 다른 프로그램에서 JSON을 복사해 돌아오면 붙여넣기를 제안
         Activated += (_, _) => Vm.CheckClipboard();
         _errorMarker = new ErrorMarkerRenderer(InputEditor.TextArea.TextView);
+        _outputErrorMarker = new ErrorMarkerRenderer(OutputEditor.TextArea.TextView);
 
         // AvalonEdit의 Text는 의존성 속성이 아니라서 코드 비하인드에서 연결한다.
-        InputEditor.TextChanged += (_, _) => Vm.SetInput(InputEditor.Text);
+        InputEditor.TextChanged += (_, _) =>
+        {
+            if (!_syncingInput) Vm.SetInput(InputEditor.Text);
+        };
+        // 출력 창도 직접 고칠 수 있다. 고친 내용이 새 원본이 된다.
+        OutputEditor.TextChanged += (_, _) =>
+        {
+            if (!_syncingOutput) Vm.SetOutputEdited(OutputEditor.Text);
+        };
+        Vm.OutputEditValidated += (_, text) =>
+        {
+            // 입력 창도 같은 내용으로 맞춘다 (스크롤 위치는 유지)
+            if (InputEditor.Text != text)
+            {
+                double v = InputEditor.VerticalOffset, h = InputEditor.HorizontalOffset;
+                _syncingInput = true;
+                try { InputEditor.Document.Text = text; }
+                finally { _syncingInput = false; }
+                InputEditor.ScrollToVerticalOffset(v);
+                InputEditor.ScrollToHorizontalOffset(h);
+            }
+            JsonFoldingStrategy.Update(_outputFolding, OutputEditor.Document);
+        };
         Vm.InputReplaceRequested += (_, text) =>
         {
-            InputEditor.Text = text;
+            _syncingInput = true; // 바로 뒤에 뷰모델이 다시 정렬하므로 TextChanged는 건너뛴다
+            try { InputEditor.Text = text; }
+            finally { _syncingInput = false; }
             InputEditor.CaretOffset = 0;
             // 텍스트 교체 직후에는 레이아웃이 끝나지 않아 스크롤이 먹지 않으므로 한 박자 늦춘다.
             Dispatcher.BeginInvoke(() =>
@@ -100,16 +130,23 @@ public partial class MainWindow : Window
         switch (e.PropertyName)
         {
             case nameof(MainViewModel.OutputText):
-                OutputEditor.Text = Vm.OutputText;
+                // 출력 창에서 직접 고친 경우엔 이미 같은 내용이므로 건드리지 않는다 (커서·스크롤 유지).
+                if (OutputEditor.Text == Vm.OutputText) break;
+                _syncingOutput = true;
+                try { OutputEditor.Text = Vm.OutputText; }
+                finally { _syncingOutput = false; }
                 JsonFoldingStrategy.Update(_outputFolding, OutputEditor.Document);
                 OutputEditor.ScrollToHome();
                 break;
 
             case nameof(MainViewModel.LastError):
+                // 출력 창에서 고친 내용의 오류는 출력 창에, 그 밖에는 입력 창에 표시한다.
+                var (target, other) = Vm.OutputEdited ? (_outputErrorMarker, _errorMarker) : (_errorMarker, _outputErrorMarker);
+                other.SetError(null, 0);
                 if (Vm.LastError is { } err)
-                    _errorMarker.SetError(err.Line, err.Column);
+                    target.SetError(err.Line, err.Column);
                 else
-                    _errorMarker.SetError(null, 0);
+                    target.SetError(null, 0);
                 break;
         }
     }
@@ -215,19 +252,22 @@ public partial class MainWindow : Window
 
     private void UnfoldAll_Click(object sender, RoutedEventArgs e) => JsonFoldingStrategy.SetAll(_outputFolding, folded: false);
 
-    /// <summary>오류 메시지를 클릭하면 입력 창의 해당 위치로 이동.</summary>
+    /// <summary>오류 메시지를 클릭하면 오류가 난 창(입력 또는 출력)의 해당 위치로 이동.</summary>
     private void StatusLabel_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
         if (Vm.LastError is not { } error) return;
 
-        var doc = InputEditor.Document;
+        TextEditor editor = Vm.OutputEdited ? OutputEditor : InputEditor;
+        if (editor == OutputEditor) OutputTabs.SelectedIndex = 0;
+
+        var doc = editor.Document;
         int line = Math.Clamp(error.Line, 1, doc.LineCount);
         var docLine = doc.GetLineByNumber(line);
         int column = Math.Clamp(error.Column, 1, docLine.Length + 1);
 
-        InputEditor.TextArea.ClearSelection();
-        InputEditor.TextArea.Caret.Position = new TextViewPosition(line, column);
-        InputEditor.ScrollTo(line, column);
-        InputEditor.Focus();
+        editor.TextArea.ClearSelection();
+        editor.TextArea.Caret.Position = new TextViewPosition(line, column);
+        editor.ScrollTo(line, column);
+        editor.Focus();
     }
 }

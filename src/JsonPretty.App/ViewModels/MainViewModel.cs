@@ -36,13 +36,27 @@ public partial class MainViewModel : ObservableObject
     private string _input = string.Empty;
     private int _version;
     private FormatResult? _lastResult;
+    private bool _lastKeptOutput;
+
+    /// <summary>
+    /// 사용자가 출력 창을 직접 고친 상태. 이때는 출력 창 내용이 원본이 되어
+    /// 검사만 하고 출력을 다시 정렬하지 않는다 (정렬 버튼·Ctrl+Enter를 누르면 다시 정렬).
+    /// </summary>
+    public bool OutputEdited { get; private set; }
+
+    /// <summary>출력 창에서 고친 내용을 검사한 뒤. 뷰는 입력 창을 같은 내용으로 맞추고 접기를 갱신한다.</summary>
+    public event EventHandler<string>? OutputEditValidated;
 
     public MainViewModel() : this(new AppSettings()) { }
 
     public MainViewModel(AppSettings settings)
     {
         _debounce = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
-        _debounce.Tick += (_, _) => ReformatNow();
+        _debounce.Tick += (_, _) =>
+        {
+            if (OutputEdited) ValidateOutputEdit();
+            else ReformatNow();
+        };
 
         _toastTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(2000) };
         _toastTimer.Tick += (_, _) => { _toastTimer.Stop(); ToastText = string.Empty; };
@@ -97,7 +111,7 @@ public partial class MainViewModel : ObservableObject
 
     private void RefreshLocalizedText()
     {
-        if (_lastResult is { } r) Apply(r);
+        if (_lastResult is { } r) Apply(r, _lastKeptOutput);
         else if (LastError is null) StatusText = Loc.T("Status_Empty");
         if (ClipboardSuggestion is { } text) ClipboardSuggestionInfo = BuildClipboardInfo(text);
         _treeDirty = true;
@@ -275,8 +289,7 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void SaveFile()
     {
-        if (_debounce.IsEnabled)
-            ReformatSync();
+        FlushPending();
 
         if (LastError is not null)
         {
@@ -335,9 +348,53 @@ public partial class MainViewModel : ObservableObject
     /// <summary>입력이 바뀔 때마다 호출. 300ms 동안 추가 입력이 없으면 정렬한다.</summary>
     public void SetInput(string text)
     {
+        OutputEdited = false;
         _input = text;
         _debounce.Stop();
         _debounce.Start();
+    }
+
+    /// <summary>
+    /// 출력 창을 직접 고칠 때마다 호출. 고친 내용을 새 원본으로 삼고, 300ms 뒤 검사만 한다.
+    /// (입력하는 동안 출력이 다시 정렬되어 커서가 튀지 않도록)
+    /// </summary>
+    public void SetOutputEdited(string text)
+    {
+        OutputEdited = true;
+        _version++; // 진행 중인 정렬 결과가 고친 내용을 덮어쓰지 않게 버린다
+        _input = text;
+        OutputText = text;
+        _debounce.Stop();
+        _debounce.Start();
+    }
+
+    private async void ValidateOutputEdit()
+    {
+        _debounce.Stop();
+        int version = ++_version;
+        string input = _input;
+        var options = BuildOptions();
+        var mode = Mode;
+
+        var result = await Task.Run(() => Run(input, options, mode));
+        if (version != _version) return;
+        Apply(result, keepOutput: true);
+        OutputEditValidated?.Invoke(this, input);
+    }
+
+    /// <summary>복사·저장 전에, 대기 중인 정렬이나 검사를 바로 끝낸다.</summary>
+    private void FlushPending()
+    {
+        if (!_debounce.IsEnabled) return;
+        if (!OutputEdited)
+        {
+            ReformatSync();
+            return;
+        }
+        _debounce.Stop();
+        _version++;
+        Apply(Run(_input, BuildOptions(), Mode), keepOutput: true);
+        OutputEditValidated?.Invoke(this, _input);
     }
 
     [RelayCommand]
@@ -357,8 +414,7 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void Copy()
     {
-        if (_debounce.IsEnabled)
-            ReformatSync(); // 디바운스 대기 중이면 최신 입력으로 먼저 정렬
+        FlushPending(); // 디바운스 대기 중이면 최신 내용으로 먼저 정렬·검사
 
         if (LastError is not null)
         {
@@ -438,6 +494,7 @@ public partial class MainViewModel : ObservableObject
 
     private void ReformatSync()
     {
+        OutputEdited = false;
         _debounce.Stop();
         _version++;
         Apply(Run(_input, BuildOptions(), Mode));
@@ -446,6 +503,7 @@ public partial class MainViewModel : ObservableObject
     /// <summary>백그라운드에서 정렬하고, 그 사이 더 새로운 요청이 오면 결과를 버린다.</summary>
     private async void ReformatNow()
     {
+        OutputEdited = false; // 다시 정렬하면 출력 창에서 고친 내용(= 지금 _input)이 정렬 결과로 바뀐다
         _debounce.Stop();
         int version = ++_version;
         string input = _input;
@@ -457,20 +515,22 @@ public partial class MainViewModel : ObservableObject
             Apply(result);
     }
 
-    private void Apply(FormatResult result)
+    /// <param name="keepOutput">true면 출력 창은 그대로 두고 상태(오류·통계)만 갱신한다 (출력 창에서 고친 경우).</param>
+    private void Apply(FormatResult result, bool keepOutput = false)
     {
         _lastResult = result;
+        _lastKeptOutput = keepOutput;
 
         if (!result.Success)
         {
-            // 오류 시 출력은 마지막 성공 결과를 유지한다.
+            // 오류 시 출력은 마지막 성공 결과(또는 출력 창에서 고친 내용)를 유지한다.
             LastError = result.Error;
             StatusText = Loc.F("Status_Error", result.Error!.Line, result.Error.Column, result.Error.Message);
             return;
         }
 
         LastError = null;
-        OutputText = result.Output;
+        if (!keepOutput) OutputText = result.Output;
 
         if (result.Stats is not { } s)
         {
@@ -478,17 +538,20 @@ public partial class MainViewModel : ObservableObject
             return;
         }
 
+        string shown = OutputText;
         int lines = 1;
-        foreach (char c in result.Output) if (c == '\n') lines++;
+        foreach (char c in shown) if (c == '\n') lines++;
 
-        StatusText = Loc.F("Status_Valid", BuildNotice(result), s.Objects, s.Arrays, s.Values, s.MaxDepth,
-                           FormatSize(Encoding.UTF8.GetByteCount(result.Output)), lines);
+        StatusText = Loc.F("Status_Valid", BuildNotice(result, keepOutput), s.Objects, s.Arrays, s.Values, s.MaxDepth,
+                           FormatSize(Encoding.UTF8.GetByteCount(shown)), lines);
     }
 
     /// <summary>자동 보정 내용을 "  (…, …)" 형태의 현재 언어 문구로.</summary>
-    private static string BuildNotice(FormatResult result)
+    private static string BuildNotice(FormatResult result, bool editedInOutput)
     {
         var parts = new List<string>();
+        if (editedInOutput)
+            parts.Add(Loc.T("Notice_OutputEdited"));
         if (result.Notices.HasFlag(FormatNotices.LenientFixed))
             parts.Add(Loc.T("Notice_Lenient"));
         if (result.Notices.HasFlag(FormatNotices.Unwrapped))

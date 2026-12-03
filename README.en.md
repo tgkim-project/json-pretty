@@ -28,6 +28,7 @@ It is a self-contained single file for Windows x64 — no .NET installation need
 ## Features
 
 - **Format / minify**: formats automatically 0.3 s after you type. 2 spaces, 4 spaces or tabs; optional key sorting. Numbers are kept exactly as written (big integers, `1.0`), and non-ASCII text is not escaped
+- **Edit in the output pane**: edit the formatted result directly. Your edits are validated right away and copied to the input pane; press `Ctrl+Enter` to reformat
 - **Copy**: copy the formatted result, or copy it minified on one line
 - **Error display**: for invalid JSON, the line is highlighted and the offending character underlined. Click the line/column message in the status bar to jump there
 - **Lenient input**: fixes single-quoted strings, unquoted keys and `True/False/None` into standard JSON. JSON wrapped in a string, such as `"{\"a\":1}"` from logs, is unwrapped automatically

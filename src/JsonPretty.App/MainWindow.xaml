@@ -164,13 +164,18 @@
             <TabItem Header="{l:Tr Tab_Text}">
             <avalon:TextEditor x:Name="OutputEditor"
                                FontFamily="Consolas, Malgun Gothic" FontSize="14"
-                               ShowLineNumbers="True" IsReadOnly="True" WordWrap="False"
+                               ShowLineNumbers="True" WordWrap="False"
                                HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
                                Background="{DynamicResource Brush.OutputBackground}" Foreground="{DynamicResource Brush.EditorForeground}"
                                LineNumbersForeground="{DynamicResource Brush.LineNumbers}" BorderThickness="0">
                 <avalon:TextEditor.ContextMenu>
                     <ContextMenu>
+                        <MenuItem Header="{l:Tr Menu_Undo}" Command="ApplicationCommands.Undo" InputGestureText="Ctrl+Z" />
+                        <Separator />
+                        <MenuItem Header="{l:Tr Menu_Cut}" Command="ApplicationCommands.Cut" InputGestureText="Ctrl+X" />
                         <MenuItem Header="{l:Tr Menu_CopySelection}" Command="ApplicationCommands.Copy" InputGestureText="Ctrl+C" />
+                        <MenuItem Header="{l:Tr Menu_Paste}" Command="ApplicationCommands.Paste" InputGestureText="Ctrl+V" />
+                        <Separator />
                         <MenuItem Header="{l:Tr Menu_CopyAll}" Command="{Binding CopyCommand}" InputGestureText="Ctrl+Shift+C" />
                         <MenuItem Header="{l:Tr Menu_CopyMinified}" Command="{Binding CopyMinifiedCommand}" InputGestureText="Ctrl+Alt+C" />
                         <Separator />
