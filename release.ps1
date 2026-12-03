@@ -52,14 +52,22 @@ function Invoke-Git {
     return $out
 }
 
+function Test-Gh {
+    # gh를 실행해 성공 여부만 돌려준다. PowerShell 5.1은 stderr 출력을 오류로 바꿔
+    # $ErrorActionPreference='Stop' 에서 멈추므로, 잠시 Continue로 두고 종료 코드로 판단한다.
+    $prev = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try { & gh @args *> $null; return ($LASTEXITCODE -eq 0) }
+    finally { $ErrorActionPreference = $prev }
+}
+
 # 0) 사전 확인
 if (Invoke-Git status --porcelain) { throw '커밋하지 않은 변경이 있습니다. 먼저 커밋하거나 정리하세요.' }
 $branch = (Invoke-Git rev-parse --abbrev-ref HEAD).Trim()
 
 if (-not $BuildOnly) {
     if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { throw 'GitHub CLI(gh)가 없습니다. winget install GitHub.cli 후 gh auth login 하세요.' }
-    & gh auth status *> $null
-    if ($LASTEXITCODE -ne 0) { throw 'gh 로그인이 필요합니다. gh auth login 을 먼저 실행하세요.' }
+    if (-not (Test-Gh auth status)) { throw 'gh 로그인이 필요합니다. gh auth login 을 먼저 실행하세요.' }
     $originUrl = (Invoke-Git remote get-url origin).Trim()
     if ($originUrl -notmatch 'github\.com[:/](?<repo>[^/]+/[^/]+?)(\.git)?$') { throw "origin이 GitHub 저장소가 아닙니다: $originUrl" }
     $repo = $Matches['repo']
@@ -77,8 +85,7 @@ $tag = "v$appVersion"
 Write-Host "버전: $appVersion"
 
 if (-not $BuildOnly) {
-    & gh release view $tag --repo $repo *> $null
-    if ($LASTEXITCODE -eq 0) { throw "릴리스 $tag 가 이미 있습니다. -Version 으로 새 버전을 지정하세요." }
+    if (Test-Gh release view $tag --repo $repo) { throw "릴리스 $tag 가 이미 있습니다. -Version 으로 새 버전을 지정하세요." }
 }
 if ($Version) { [IO.File]::WriteAllText($csproj, $projXml, $utf8) }
 
@@ -114,7 +121,10 @@ $target = (Invoke-Git rev-parse HEAD).Trim()
 
 # 5) 릴리스 노트
 if (-not $Message) {
-    $prevTag = (& gh release list --repo $repo --limit 1 --exclude-drafts --json tagName --jq '.[0].tagName' 2>$null)
+    $prev = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try { $prevTag = (& gh release list --repo $repo --limit 1 --exclude-drafts --json tagName --jq '.[0].tagName' 2>$null) }
+    finally { $ErrorActionPreference = $prev }
     Invoke-Git fetch -q --tags origin | Out-Null
     $range = if ($prevTag) { "$($prevTag.Trim())..HEAD" } else { 'HEAD' }
     $subjects = @(Invoke-Git log $range --no-merges --format=%s) | Where-Object { $_ -notmatch '^버전 \d' }
